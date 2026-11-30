@@ -31,6 +31,21 @@ export const transitionErrors = createStore<{ id: number; message: string }[]>(
   [],
 );
 
+/**
+ * Moves Jira refused until the checklist is complete (Issue Checklist Pro's
+ * validator), waiting for the user to tick it off and try again.
+ */
+export const checklistBlocks = createStore<
+  {
+    issue: TransitionTarget;
+    transition: Transition;
+    values: FormValues;
+    message: string;
+  }[]
+>([]);
+
+const isChecklistBlock = (message: string) => /checklist/i.test(message);
+
 let nextErrorId = 0;
 export const reportError = (message: string) =>
   transitionErrors.setState((errors) => [
@@ -142,11 +157,17 @@ export const runTransition = async (
       transitionPayload(fields, values, me?.accountId),
     );
   } catch (error) {
-    reportError(
-      `Couldn't move ${issue.key} to ${transition.to.name}: ${
-        error instanceof Error ? error.message : String(error)
-      }`,
-    );
+    const message = error instanceof Error ? error.message : String(error);
+    if (isChecklistBlock(message) && store.state.checklistField) {
+      checklistBlocks.setState((blocks) => [
+        ...blocks.filter((block) => block.issue.key !== issue.key),
+        { issue, transition, values, message },
+      ]);
+    } else {
+      reportError(
+        `Couldn't move ${issue.key} to ${transition.to.name}: ${message}`,
+      );
+    }
   } finally {
     reloadIssue(queryClient, issue.key);
   }

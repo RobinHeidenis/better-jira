@@ -27,6 +27,7 @@ import {
   missingFields,
   optionLabel,
 } from "#/lib/transition-form";
+import { ChecklistBlockDialog } from "./checklist-block-dialog";
 import { PeoplePicker } from "./people-picker";
 import { Picker } from "./settings/field-picker";
 import { Button } from "./ui/button";
@@ -447,6 +448,7 @@ export const TransitionHost = () => {
           ) : null}
         </DialogContent>
       </Dialog>
+      <ChecklistBlockDialog />
       {errors.length ? (
         <div className="fixed right-4 bottom-4 z-50 grid w-96 gap-2">
           {errors.map((error) => (
