@@ -53,7 +53,7 @@ GitLab (`src/lib/api/gitlab.ts`) is called straight from the browser against `gi
 
 ### Browser extension
 
-`extension/` is its own workspace package (`better-jira-links`), a Manifest V3 extension built with WXT for Firefox and Chrome (`pnpm --filter better-jira-links build`). It redirects Jira ticket links to `/issue/<key>` with `declarativeNetRequest` rules built in `extension/lib/rules.ts` from the address set on its options page (`extension/entrypoints/options/`). The rules skip navigations started from the app's host (`excludedInitiatorDomains`), so its "Open in Jira" links reach Jira; there's no Referer condition in `declarativeNetRequest`, so the initiator stands in for it. The root `pnpm typecheck` covers the extension too.
+`extension/` is its own workspace package (`better-jira-links`), a Manifest V3 extension built with WXT for Firefox and Chrome (`pnpm --filter better-jira-links build`). It redirects Jira ticket links to `/issue/<key>` with `declarativeNetRequest` rules built in `extension/lib/rules.ts` from the address set on its options page (`extension/entrypoints/options/`). The rules skip navigations started from the app's host (`excludedInitiatorDomains`), and from `atlassian.net`, so the app's "Open in Jira" links and clicks inside Jira stay in Jira; there's no Referer condition in `declarativeNetRequest`, so the initiator stands in for it. A content script (`extension/entrypoints/jira.content.ts`) adds an "Open in better-jira" button to Jira's ticket pages. The root `pnpm typecheck` covers the extension too.
 
 ### API modules
 

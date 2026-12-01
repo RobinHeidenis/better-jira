@@ -43,9 +43,19 @@ export const normalizeSite = (value: string) => {
   return match ? match[1] : undefined;
 };
 
+/** The ticket a Jira page shows, if any, on the given site (or any). */
+export const ticketKey = (url: string, site?: string | null) => {
+  const { hostname, pathname, searchParams } = new URL(url);
+  if (site && hostname !== `${site}.atlassian.net`) return null;
+  const key =
+    new RegExp(`^/browse/(${KEY})`).exec(pathname)?.[1] ??
+    searchParams.get("selectedIssue");
+  return key && new RegExp(`^${KEY}$`).test(key) ? key.toUpperCase() : null;
+};
+
 /**
- * Redirect rules for ticket links opened from anywhere but better-jira itself,
- * so its "Open in Jira" links still reach Jira. Only top-level navigations
+ * Redirect rules for ticket links opened from anywhere but better-jira or
+ * Jira itself, so "Open in Jira" links and clicks inside Jira stay in Jira. Only top-level navigations
  * are touched, so Jira's own requests and embeds keep working.
  */
 export const buildRules = (appUrl: string, site?: string | null): Rule[] => {
@@ -63,7 +73,8 @@ export const buildRules = (appUrl: string, site?: string | null): Rule[] => {
     condition: {
       regexFilter,
       resourceTypes: ["main_frame"],
-      excludedInitiatorDomains: [appHost],
+      // Also covers every *.atlassian.net site.
+      excludedInitiatorDomains: [appHost, "atlassian.net"],
     },
   });
   return [
