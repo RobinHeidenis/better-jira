@@ -1,6 +1,6 @@
 import { browser } from "wxt/browser";
 import {
-  normalizeAppUrl,
+  issueUrlTemplate,
   normalizeSite,
   SETTINGS_KEYS,
   type Settings,
@@ -37,9 +37,9 @@ grant.addEventListener("click", async () => {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const appUrl = normalizeAppUrl(appUrlInput.value);
+  const appUrl = issueUrlTemplate(appUrlInput.value);
   if (!appUrl) {
-    show("Enter the full address, starting with http:// or https://.", true);
+    show("Enter a full address, starting with http:// or https://.", true);
     return;
   }
   const site = normalizeSite(siteInput.value);
@@ -49,12 +49,15 @@ form.addEventListener("submit", async (event) => {
   }
   const settings: Settings = { appUrl, site, enabled: enabledInput.checked };
   await browser.storage.sync.set(settings);
+  appUrlInput.value = appUrl;
   show("Saved.");
 });
 
 const load = async () => {
   const saved = await browser.storage.sync.get<Settings>(SETTINGS_KEYS);
-  appUrlInput.value = saved.appUrl ?? "";
+  appUrlInput.value = saved.appUrl
+    ? (issueUrlTemplate(saved.appUrl) ?? saved.appUrl)
+    : "";
   siteInput.value = saved.site ? `${saved.site}.atlassian.net` : "";
   enabledInput.checked = saved.enabled ?? true;
   await checkAccess();

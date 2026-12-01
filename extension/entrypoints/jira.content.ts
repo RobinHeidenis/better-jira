@@ -1,6 +1,12 @@
 import { browser } from "wxt/browser";
 import { defineContentScript } from "wxt/utils/define-content-script";
-import { SETTINGS_KEYS, type Settings, ticketKey } from "../lib/rules";
+import {
+  issueUrl,
+  issueUrlTemplate,
+  SETTINGS_KEYS,
+  type Settings,
+  ticketKey,
+} from "../lib/rules";
 
 const STYLE = `
   a {
@@ -41,8 +47,9 @@ export default defineContentScript({
     let settings: Settings = {};
     const update = () => {
       const key = ticketKey(location.href, settings.site);
-      link.hidden = !(key && settings.appUrl);
-      if (key && settings.appUrl) link.href = `${settings.appUrl}/issue/${key}`;
+      const template = settings.appUrl && issueUrlTemplate(settings.appUrl);
+      link.hidden = !(key && template);
+      if (key && template) link.href = issueUrl(template, key);
     };
     const load = async () => {
       settings = await browser.storage.sync.get<Settings>(SETTINGS_KEYS);

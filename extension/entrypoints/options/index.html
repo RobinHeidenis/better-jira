@@ -17,14 +17,18 @@
       <button id="grant" type="button">Allow access to Jira</button>
     </p>
     <form id="form">
-      <label for="appUrl">better-jira address</label>
+      <label for="appUrl">Ticket address</label>
       <input
         id="appUrl"
-        type="url"
+        type="text"
         required
-        placeholder="http://localhost:3001"
+        placeholder="http://localhost:3001/issue/{key}"
       />
-      <p class="hint">Where you open better-jira, like http://localhost:3001.</p>
+      <p class="hint">
+        Where a ticket opens, with {key} where the ticket key goes, like
+        http://localhost:3001/issue/{key} or https://example.com/?issueId={key}.
+        Just better-jira's address works too.
+      </p>
 
       <label for="site">Jira site (optional)</label>
       <input id="site" type="text" placeholder="yourcompany.atlassian.net" />

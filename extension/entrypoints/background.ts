@@ -1,6 +1,11 @@
 import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
-import { buildRules, SETTINGS_KEYS, type Settings } from "../lib/rules";
+import {
+  buildRules,
+  issueUrlTemplate,
+  SETTINGS_KEYS,
+  type Settings,
+} from "../lib/rules";
 
 const applyRules = async () => {
   const {
@@ -8,10 +13,11 @@ const applyRules = async () => {
     site,
     enabled = true,
   } = await browser.storage.sync.get<Settings>(SETTINGS_KEYS);
+  const template = appUrl && enabled ? issueUrlTemplate(appUrl) : null;
   const existing = await browser.declarativeNetRequest.getDynamicRules();
   await browser.declarativeNetRequest.updateDynamicRules({
     removeRuleIds: existing.map((rule) => rule.id),
-    addRules: appUrl && enabled ? buildRules(appUrl, site) : [],
+    addRules: template ? buildRules(template, site) : [],
   });
 };
 

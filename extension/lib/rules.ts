@@ -6,6 +6,10 @@ type Rule = Browser.declarativeNetRequest.Rule;
 const KEY = "[A-Za-z][A-Za-z0-9_]*-[0-9]+";
 
 export type Settings = {
+  /**
+   * Where a ticket opens, with `{key}` for the ticket key. Older versions
+   * saved only better-jira's address, which `issueUrlTemplate` still reads.
+   */
   appUrl?: string;
   /** The site's subdomain, like "yourcompany". */
   site?: string | null;
@@ -14,19 +18,36 @@ export type Settings = {
 
 export const SETTINGS_KEYS: (keyof Settings)[] = ["appUrl", "site", "enabled"];
 
+export const KEY_PLACEHOLDER = "{key}";
+
 const escapeRegex = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** better-jira's address without a trailing slash, or null if unusable. */
-export const normalizeAppUrl = (value: string) => {
+/**
+ * The address to open tickets at, with `{key}` where the key goes, or null if
+ * unusable. An address without `{key}` is taken as better-jira's own, whose
+ * tickets live at `/issue/<key>`.
+ */
+export const issueUrlTemplate = (value: string) => {
+  let template = value.trim();
+  if (!template.includes(KEY_PLACEHOLDER)) {
+    template = `${template.replace(/\/+$/, "")}/issue/${KEY_PLACEHOLDER}`;
+  }
+  // Backslashes would read as capture groups in the redirect rule.
+  if (template.includes("\\")) return null;
   try {
-    const url = new URL(value.trim());
+    // Checked on a filled-in copy, since URL would percent-encode the braces.
+    const url = new URL(template.replaceAll(KEY_PLACEHOLDER, "ABC-1"));
     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
-    return url.href.replace(/\/+$/, "");
+    return template;
   } catch {
     return null;
   }
 };
+
+/** A ticket's address in the configured app. */
+export const issueUrl = (template: string, key: string) =>
+  template.replaceAll(KEY_PLACEHOLDER, key);
 
 /**
  * "yourcompany" from "yourcompany.atlassian.net" or a full URL; null when
@@ -58,17 +79,17 @@ export const ticketKey = (url: string, site?: string | null) => {
  * Jira itself, so "Open in Jira" links and clicks inside Jira stay in Jira. Only top-level navigations
  * are touched, so Jira's own requests and embeds keep working.
  */
-export const buildRules = (appUrl: string, site?: string | null): Rule[] => {
+export const buildRules = (template: string, site?: string | null): Rule[] => {
   const host = site ? escapeRegex(site) : "[a-z0-9-]+";
   const origin = `^https://${host}\\.atlassian\\.net`;
   // Matched by host only; rules can't tell ports apart.
-  const appHost = new URL(appUrl).hostname;
+  const appHost = new URL(issueUrl(template, "ABC-1")).hostname;
   const redirect = (id: number, regexFilter: string): Rule => ({
     id,
     priority: 1,
     action: {
       type: "redirect",
-      redirect: { regexSubstitution: `${appUrl}/issue/\\1` },
+      redirect: { regexSubstitution: issueUrl(template, "\\1") },
     },
     condition: {
       regexFilter,

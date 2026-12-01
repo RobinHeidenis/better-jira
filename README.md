@@ -50,7 +50,7 @@ Put it behind your reverse proxy with HTTPS. Your tokens travel from the browser
 
 The `extension/` folder holds a small browser extension for Firefox and Chrome (and Arc, Edge and Brave), built with [WXT](https://wxt.dev). With it, Jira ticket links (`…atlassian.net/browse/KEY` and board links with `?selectedIssue=KEY`) open in better-jira instead, whether you click them in Slack, an email or another tab. better-jira's own "Open in Jira" links still go to Jira, and so do links you click inside Jira. On a ticket in Jira, an "Open in better-jira" button in the bottom-right corner takes you back. Copied ticket links stay plain Jira links. Only ticket links are redirected; dashboards, filters and Confluence open in Jira as usual.
 
-Build it with `pnpm --filter better-jira-links build`, which writes `extension/.output/firefox-mv3` and `extension/.output/chrome-mv3`. On first install a settings page opens: enter where you open better-jira, like `http://localhost:3001`, and optionally limit it to your Jira site. Click the extension's icon to get back to it.
+Build it with `pnpm --filter better-jira-links build`, which writes `extension/.output/firefox-mv3` and `extension/.output/chrome-mv3`. On first install a settings page opens: enter where tickets should open, with `{key}` where the ticket key goes (`http://localhost:3001/issue/{key}`, or something like `https://example.com/?issueId={key}` for another app), and optionally limit it to your Jira site. Just better-jira's address works too. Click the extension's icon to get back to it.
 
 **Firefox.** Release Firefox only keeps signed extensions, so pick one:
 
