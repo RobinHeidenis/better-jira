@@ -92,7 +92,7 @@ Zod node schemas are in `src/lib/adf/` (`block-nodes.ts`, `inline-nodes.ts`). `s
 
 ### History
 
-`src/components/history.tsx` renders the issue's change log (`src/lib/api/changelog.ts`, newest first). Changes by app accounts are hidden behind a toggle, one person's changes within five minutes merge into one row showing each field's net change, and checklist edits are diffed per item with `checklistChanges`.
+`src/components/history.tsx` renders the issue's change log (`src/lib/api/changelog.ts`, newest first). Changes by app accounts are hidden behind a toggle, one person's changes within five minutes merge into one row showing each field's net change, checklist edits are diffed per item with `checklistChanges`, and long text like the description is shown as a line diff with word-level changes (`src/lib/text-diff.ts`, on the wiki markup Jira's changelog stores).
 
 ### Editing issues
 

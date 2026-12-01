@@ -1,6 +1,7 @@
 import { RiArrowRightLine } from "@remixicon/react";
 import { useQuery } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
+import { cn } from "cn";
 import { useState } from "react";
 import {
   type Change,
@@ -10,9 +11,11 @@ import {
 } from "#/lib/api/changelog";
 import { checklistChanges } from "#/lib/checklist";
 import { store } from "#/lib/store";
+import { type DiffLine, diffHunks, diffLines } from "#/lib/text-diff";
 import { initials, timeAgo } from "#/lib/utils";
 import { ErrorState } from "./error-state";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { Button } from "./ui/button";
 import { Spinner } from "./ui/spinner";
 import { Switch } from "./ui/switch";
 
@@ -30,6 +33,98 @@ const isLong = (value?: string | null) =>
 const Value = ({ children }: { children: string }) => (
   <span className="bg-muted px-1 break-words">{children}</span>
 );
+
+const MAX_DIFF_LINES = 12;
+
+const lineClass = {
+  same: "text-muted-foreground",
+  added: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  removed:
+    "bg-red-500/10 text-red-700 line-through decoration-red-500/40 dark:text-red-400",
+  changed: "",
+};
+
+const DiffRow = ({ line }: { line: DiffLine }) => (
+  <div
+    className={cn(
+      "min-h-[1.5em] px-2 whitespace-pre-wrap break-words",
+      lineClass[line.kind],
+    )}
+  >
+    {line.kind === "changed"
+      ? line.parts.map((part, index) =>
+          part.kind === "same" ? (
+            part.text
+          ) : (
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: parts never reorder
+              key={index}
+              className={lineClass[part.kind]}
+            >
+              {part.text}
+            </span>
+          ),
+        )
+      : line.text}
+  </div>
+);
+
+/** A long text field's change, as the lines that changed. */
+const TextChange = ({
+  field,
+  from,
+  to,
+}: {
+  field: string;
+  from: string;
+  to: string;
+}) => {
+  const [expanded, setExpanded] = useState(false);
+  const hunks = diffHunks(diffLines(from, to));
+  let shown = 0;
+  const visible = expanded
+    ? hunks
+    : hunks.flatMap((hunk) => {
+        if (shown >= MAX_DIFF_LINES) return [];
+        const lines = hunk.slice(0, MAX_DIFF_LINES - shown);
+        shown += lines.length;
+        return [lines];
+      });
+  const total = hunks.reduce((sum, hunk) => sum + hunk.length, 0);
+  return (
+    <li className="space-y-1">
+      <div>
+        <span className="text-muted-foreground">
+          {from ? (to ? "Edited" : "Cleared") : "Wrote"}{" "}
+        </span>
+        {field}
+      </div>
+      {hunks.length ? (
+        <div className="divide-y divide-dashed border text-xs">
+          {visible.map((hunk, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: hunks never reorder
+            <div key={index} className="py-1">
+              {hunk.map((line, n) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: lines never reorder
+                <DiffRow key={n} line={line} />
+              ))}
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {total > MAX_DIFF_LINES ? (
+        <Button
+          variant="ghost"
+          size="xs"
+          className="-ml-2"
+          onClick={() => setExpanded((value) => !value)}
+        >
+          {expanded ? "Show less" : `Show all ${total} lines`}
+        </Button>
+      ) : null}
+    </li>
+  );
+};
 
 const ChecklistItemChange = ({
   item,
@@ -102,10 +197,11 @@ const ItemChange = ({ item }: { item: ChangeItem }) => {
   }
   if (isLong(from) || isLong(to)) {
     return (
-      <li>
-        <span className="text-muted-foreground">Updated </span>
-        {field}
-      </li>
+      <TextChange
+        field={field}
+        from={item.fromString ?? ""}
+        to={item.toString ?? ""}
+      />
     );
   }
   return (
