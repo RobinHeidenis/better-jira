@@ -2,9 +2,6 @@ import type { Browser } from "wxt/browser";
 
 type Rule = Browser.declarativeNetRequest.Rule;
 
-/** The query parameter better-jira adds to its "Open in Jira" links. */
-const PASS_THROUGH = "bj-open";
-
 /** A Jira issue key, like PROJ-123. */
 const KEY = "[A-Za-z][A-Za-z0-9_]*-[0-9]+";
 
@@ -47,14 +44,15 @@ export const normalizeSite = (value: string) => {
 };
 
 /**
- * Redirect rules for ticket links, with a higher-priority rule that lets
- * better-jira's own "Open in Jira" links through. Only top-level navigations
+ * Redirect rules for ticket links opened from anywhere but better-jira itself,
+ * so its "Open in Jira" links still reach Jira. Only top-level navigations
  * are touched, so Jira's own requests and embeds keep working.
  */
 export const buildRules = (appUrl: string, site?: string | null): Rule[] => {
   const host = site ? escapeRegex(site) : "[a-z0-9-]+";
   const origin = `^https://${host}\\.atlassian\\.net`;
-  const resourceTypes: Rule["condition"]["resourceTypes"] = ["main_frame"];
+  // Matched by host only; rules can't tell ports apart.
+  const appHost = new URL(appUrl).hostname;
   const redirect = (id: number, regexFilter: string): Rule => ({
     id,
     priority: 1,
@@ -62,19 +60,14 @@ export const buildRules = (appUrl: string, site?: string | null): Rule[] => {
       type: "redirect",
       redirect: { regexSubstitution: `${appUrl}/issue/\\1` },
     },
-    condition: { regexFilter, resourceTypes },
+    condition: {
+      regexFilter,
+      resourceTypes: ["main_frame"],
+      excludedInitiatorDomains: [appHost],
+    },
   });
   return [
-    {
-      id: 1,
-      priority: 2,
-      action: { type: "allow" },
-      condition: {
-        regexFilter: `${origin}/.*[?&]${PASS_THROUGH}=1`,
-        resourceTypes,
-      },
-    },
-    redirect(2, `${origin}/browse/(${KEY})`),
-    redirect(3, `${origin}/.*[?&]selectedIssue=(${KEY})`),
+    redirect(1, `${origin}/browse/(${KEY})`),
+    redirect(2, `${origin}/.*[?&]selectedIssue=(${KEY})`),
   ];
 };
