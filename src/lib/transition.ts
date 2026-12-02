@@ -4,6 +4,7 @@ import { plainTextToAdf } from "./api/comments";
 import { currentUserOptions } from "./api/current-user";
 import { type IssuesByStatusId, issueOptions } from "./api/issues";
 import { type Transition, transitionIssue } from "./api/transitions";
+import { holdMove, releaseMove } from "./pending-moves";
 import { reloadIssue } from "./reload-issue";
 import { store } from "./store";
 import {
@@ -110,6 +111,7 @@ const moveInCaches = (
     name: transition.to.name,
     statusCategory: transition.to.statusCategory ?? { name: "" },
   };
+  holdMove(issueKey, status);
   queryClient.setQueriesData<IssuesByStatusId>(
     { predicate: (query) => isBoardIssues(query.queryKey) },
     (board) => {
@@ -149,6 +151,10 @@ export const runTransition = async (
     ? await queryClient.ensureQueryData(currentUserOptions())
     : undefined;
 
+  // A board load already under way would land with the card in its old lane.
+  await queryClient.cancelQueries({
+    predicate: (query) => isBoardIssues(query.queryKey),
+  });
   moveInCaches(queryClient, issue.key, transition);
   try {
     await transitionIssue(
@@ -157,6 +163,7 @@ export const runTransition = async (
       transitionPayload(fields, values, me?.accountId),
     );
   } catch (error) {
+    releaseMove(issue.key);
     const message = error instanceof Error ? error.message : String(error);
     if (isChecklistBlock(message) && store.state.checklistField) {
       checklistBlocks.setState((blocks) => [

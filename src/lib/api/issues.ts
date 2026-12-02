@@ -1,6 +1,7 @@
 import type { QueryFunctionContext, QueryKey } from "@tanstack/react-query";
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
+import { withHeldMoves } from "../pending-moves";
 import { request } from "./api";
 import { attachmentSchema } from "./attachments";
 import { refetchOnReturn } from "./refetch";
@@ -179,11 +180,14 @@ export const getBoardIssues = async (
     // arrives rather than staying empty until the last one. A fresh top-level
     // reference is what wakes the observers up; the final `return` settles it.
     if (pageToken) {
-      client.setQueryData<IssuesByStatusId>(queryKey, { ...issuesByStatusId });
+      client.setQueryData<IssuesByStatusId>(
+        queryKey,
+        withHeldMoves({ ...issuesByStatusId }),
+      );
     }
   } while (pageToken);
 
-  return issuesByStatusId;
+  return withHeldMoves(issuesByStatusId);
 };
 
 export const boardIssuesOptions = (
