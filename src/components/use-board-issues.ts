@@ -8,7 +8,7 @@ import {
   type JiraBoardIssue,
 } from "#/lib/api/issues";
 import { boardSearch, matchesSearch } from "#/lib/board-search";
-import { sortForReview } from "#/lib/review-order";
+import { isWaitingOnOthers, sortForReview } from "#/lib/review-order";
 import { store } from "#/lib/store";
 
 /**
@@ -86,12 +86,22 @@ export const useBoardIssues = (boardId: number, jql: string) => {
       (statusId) => issuesByStatusId?.[statusId] ?? [],
     );
     const shown = all.filter(passesFilters);
+    const inReview = name === reviewColumn && !!currentUser;
     return {
       total: all.length,
-      issues:
-        name === reviewColumn && currentUser
-          ? sortForReview(shown, currentUser.accountId, developerField)
-          : shown,
+      issues: inReview
+        ? sortForReview(shown, currentUser.accountId, developerField)
+        : shown,
+      /** Ids of the cards to fade: mine, with someone else reviewing. */
+      waiting: new Set(
+        inReview
+          ? shown
+              .filter((issue) =>
+                isWaitingOnOthers(issue, currentUser.accountId, developerField),
+              )
+              .map((issue) => issue.id)
+          : [],
+      ),
     };
   };
 

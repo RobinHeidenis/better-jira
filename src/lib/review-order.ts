@@ -28,3 +28,17 @@ export const sortForReview = (
     (a, b) =>
       reviewRank(a, me, developerField) - reviewRank(b, me, developerField),
   );
+
+/** My own ticket, out with someone else for review: nothing for me to do. */
+export const isWaitingOnOthers = (
+  issue: JiraBoardIssue,
+  me: string,
+  developerField: string | null,
+) => {
+  const assignee = issue.fields.assignee?.accountId;
+  return (
+    !!assignee &&
+    assignee !== me &&
+    issueDeveloper(issue, developerField)?.accountId === me
+  );
+};

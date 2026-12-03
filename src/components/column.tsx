@@ -42,7 +42,7 @@ export const Column = ({
   "use no memo";
   const { isPending, columnIssues, developerField, storyPointsField } =
     useBoardIssues(boardId, jql);
-  const { issues, total } = columnIssues(name, statusIds);
+  const { issues, total, waiting } = columnIssues(name, statusIds);
   const activeIssueId = useSelector(
     boardSearch,
     (state) => state.activeIssueId,
@@ -261,6 +261,10 @@ export const Column = ({
                     "opacity-50",
                   selectedIds.has(issue.id) &&
                     "ring-2 ring-sky-500 ring-offset-2 ring-offset-background",
+                  waiting.has(issue.id) &&
+                    issue.id !== activeIssueId &&
+                    !selectedIds.has(issue.id) &&
+                    "opacity-45 transition-opacity hover:opacity-100 focus-within:opacity-100",
                 )}
                 style={{
                   transform: `translateY(${row.start - virtualizer.options.scrollMargin}px)`,
