@@ -249,6 +249,37 @@ const AttachmentVideo = ({
   );
 };
 
+/** An attachment shown by its kind: images and videos inline, the rest as a download. */
+export const AttachmentItem = ({
+  attachment,
+  attrs,
+  display,
+}: {
+  attachment: Attachment;
+  attrs?: MediaAttrs;
+  display: MediaDisplay;
+}) => {
+  if (attachment.mimeType.startsWith("image/")) {
+    return (
+      <AttachmentImage
+        attachment={attachment}
+        attrs={attrs}
+        display={display}
+      />
+    );
+  }
+  if (attachment.mimeType.startsWith("video/")) {
+    return (
+      <AttachmentVideo
+        attachment={attachment}
+        attrs={attrs}
+        display={display}
+      />
+    );
+  }
+  return <AttachmentDownloadChip attachment={attachment} />;
+};
+
 export const MediaItem = ({
   node,
   display,
@@ -282,23 +313,7 @@ export const MediaItem = ({
     );
   }
   if (!attachment) return <JiraFileChip name={displayName(attrs?.alt)} />;
-  if (attachment.mimeType.startsWith("image/")) {
-    return (
-      <AttachmentImage
-        attachment={attachment}
-        attrs={attrs}
-        display={display}
-      />
-    );
-  }
-  if (attachment.mimeType.startsWith("video/")) {
-    return (
-      <AttachmentVideo
-        attachment={attachment}
-        attrs={attrs}
-        display={display}
-      />
-    );
-  }
-  return <AttachmentDownloadChip attachment={attachment} />;
+  return (
+    <AttachmentItem attachment={attachment} attrs={attrs} display={display} />
+  );
 };

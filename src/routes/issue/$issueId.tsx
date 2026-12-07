@@ -5,6 +5,7 @@ import { useSelector } from "@tanstack/react-store";
 import { useEffect } from "react";
 import { z } from "zod";
 import { Adf } from "#/components/adf/adf";
+import { Attachments } from "#/components/attachments";
 import { Checklist } from "#/components/checklist";
 import { Comments } from "#/components/comments";
 import { ErrorState } from "#/components/error-state";
@@ -210,6 +211,10 @@ function RouteComponent() {
                   </TabsList>
                   <TabsContent value="description" className="mt-2 w-full">
                     {description}
+                    <Attachments
+                      attachments={issue.fields.attachment}
+                      issueKey={issue.key}
+                    />
                   </TabsContent>
                   {checklist && checklistField ? (
                     <TabsContent value="checklist" className="mt-2">
