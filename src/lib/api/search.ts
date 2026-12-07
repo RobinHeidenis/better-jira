@@ -95,3 +95,13 @@ export const issueSearchOptions = (query: string) =>
     staleTime: 30 * 1000,
     placeholderData: keepPreviousData,
   });
+
+/**
+ * Children of an epic or a higher level. Jira only lists subtasks on the
+ * issue itself, so other children have to be searched for.
+ */
+export const childIssuesOptions = (issueKey: string) =>
+  queryOptions({
+    queryKey: ["child-issues", issueKey],
+    queryFn: () => search(`parent = "${issueKey}" ORDER BY created ASC`, 100),
+  });

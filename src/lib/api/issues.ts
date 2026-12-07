@@ -59,6 +59,8 @@ export const jiraBoardIssueSchema = z.object({
     issuetype: z.object({
       name: z.string(),
       iconUrl: z.string().optional(),
+      // 0 for standard work, -1 for subtasks, 1 and up for epics and above.
+      hierarchyLevel: z.number().optional(),
     }),
     // Only key and summary are used; Jira sends a few more fields per subtask.
     subtasks: z

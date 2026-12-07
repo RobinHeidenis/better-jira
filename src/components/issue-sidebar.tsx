@@ -1,4 +1,5 @@
 import { RiArrowDownSLine, RiExternalLinkLine } from "@remixicon/react";
+import { useQuery } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
 import type { ReactNode } from "react";
 import {
@@ -7,6 +8,7 @@ import {
   type JiraBoardIssue,
   type JiraIssueLink,
 } from "#/lib/api/issues";
+import { childIssuesOptions } from "#/lib/api/search";
 import { jiraOpenUrl } from "#/lib/jira-url";
 import { store } from "#/lib/store";
 import { initials, timeAgo } from "#/lib/utils";
@@ -99,6 +101,10 @@ export const IssueSidebar = ({ issue }: { issue: SidebarIssue }) => {
   const subtasks = fields.subtasks ?? [];
   const versions = fields.fixVersions ?? [];
   const linkGroups = groupLinks(fields.issuelinks ?? []);
+  const { data: children = [] } = useQuery({
+    ...childIssuesOptions(issue.key),
+    enabled: (fields.issuetype.hierarchyLevel ?? 0) > 0,
+  });
 
   return (
     <aside className="space-y-6">
@@ -196,7 +202,10 @@ export const IssueSidebar = ({ issue }: { issue: SidebarIssue }) => {
         </dl>
       </Section>
 
-      {fields.parent || subtasks.length || linkGroups.length ? (
+      {fields.parent ||
+      subtasks.length ||
+      children.length ||
+      linkGroups.length ? (
         <Section title="Related">
           {fields.parent ? (
             <p className="flex gap-2">
@@ -220,6 +229,17 @@ export const IssueSidebar = ({ issue }: { issue: SidebarIssue }) => {
                 key: subtask.key,
                 summary: subtask.fields.summary,
                 status: subtask.fields.status,
+              }))}
+            />
+          ) : null}
+          {children.length ? (
+            <RelatedGroup
+              label="Child work items"
+              countDone
+              issues={children.map((child) => ({
+                key: child.key,
+                summary: child.fields.summary,
+                status: child.fields.status,
               }))}
             />
           ) : null}
