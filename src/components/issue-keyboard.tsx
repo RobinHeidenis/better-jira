@@ -11,7 +11,7 @@ const isTyping = (target: EventTarget | null) =>
 const click = (selector: string) =>
   document.querySelector<HTMLElement>(selector)?.click();
 
-type Tab = "description" | "checklist" | "comments" | "history";
+type Tab = "description" | "children" | "checklist" | "comments" | "history";
 
 /**
  * Single keys for the ticket view. Most press the sidebar's own buttons, so a
@@ -20,9 +20,11 @@ type Tab = "description" | "checklist" | "comments" | "history";
 export const IssueKeyboard = ({
   issueKey,
   hasChecklist,
+  hasChildren,
 }: {
   issueKey: string;
   hasChecklist: boolean;
+  hasChildren: boolean;
 }) => {
   const navigate = useNavigate();
 
@@ -72,6 +74,7 @@ export const IssueKeyboard = ({
 
       const tabs: Tab[] = [
         "description",
+        ...(hasChildren ? (["children"] as const) : []),
         ...(hasChecklist ? (["checklist"] as const) : []),
         "comments",
         "history",
@@ -87,7 +90,7 @@ export const IssueKeyboard = ({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [navigate, issueKey, hasChecklist]);
+  }, [navigate, issueKey, hasChecklist, hasChildren]);
 
   return null;
 };

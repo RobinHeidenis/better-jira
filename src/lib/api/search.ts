@@ -96,6 +96,19 @@ export const issueSearchOptions = (query: string) =>
     placeholderData: keepPreviousData,
   });
 
+const childIssueSchema = foundIssueSchema.extend({
+  fields: foundIssueSchema.shape.fields.extend({
+    assignee: z
+      .object({
+        displayName: z.string(),
+        avatarUrls: z.object({ "48x48": z.string().nullish() }),
+      })
+      .nullish(),
+  }),
+});
+
+export type ChildIssue = z.infer<typeof childIssueSchema>;
+
 /**
  * Children of an epic or a higher level. Jira only lists subtasks on the
  * issue itself, so other children have to be searched for.
@@ -103,5 +116,17 @@ export const issueSearchOptions = (query: string) =>
 export const childIssuesOptions = (issueKey: string) =>
   queryOptions({
     queryKey: ["child-issues", issueKey],
-    queryFn: () => search(`parent = "${issueKey}" ORDER BY created ASC`, 100),
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        jql: `parent = "${issueKey}" ORDER BY created ASC`,
+        fields: `${FIELDS},assignee`,
+        maxResults: "100",
+      });
+      const page = await request(
+        `search/jql?${params}`,
+        z.object({ issues: z.array(childIssueSchema) }),
+        "atlassian",
+      );
+      return page.issues;
+    },
   });

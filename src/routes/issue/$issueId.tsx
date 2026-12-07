@@ -7,6 +7,7 @@ import { z } from "zod";
 import { Adf } from "#/components/adf/adf";
 import { Attachments } from "#/components/attachments";
 import { Checklist } from "#/components/checklist";
+import { ChildIssues, childProgress } from "#/components/child-issues";
 import { Comments } from "#/components/comments";
 import { ErrorState } from "#/components/error-state";
 import { History } from "#/components/history";
@@ -28,6 +29,7 @@ import { Spinner } from "#/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { commentsOptions } from "#/lib/api/comments";
 import { issueOptions } from "#/lib/api/issues";
+import { childIssuesOptions } from "#/lib/api/search";
 import { checklistText, parseChecklist } from "#/lib/checklist";
 import { useChecklistSync, withChanges } from "#/lib/checklist-sync";
 import { jiraIssueUrl } from "#/lib/jira-url";
@@ -36,7 +38,7 @@ import { isPopupOpen } from "#/lib/utils";
 
 const searchSchema = z.object({
   tab: z
-    .enum(["description", "checklist", "comments", "history"])
+    .enum(["description", "children", "checklist", "comments", "history"])
     .optional()
     .catch(undefined),
 });
@@ -65,6 +67,11 @@ function RouteComponent() {
     ...commentsOptions(issue?.key ?? ""),
     enabled: !!issue,
   });
+  const { data: children } = useQuery({
+    ...childIssuesOptions(issue?.key ?? ""),
+    enabled: (issue?.fields.issuetype.hierarchyLevel ?? 0) > 0,
+  });
+  const hasChildren = !!children?.length;
   const baseUrl = useSelector(store, (state) => state.baseUrl);
   const checklistField = useSelector(store, (state) => state.checklistField);
   const checklistSync = useChecklistSync(issue?.key);
@@ -107,7 +114,11 @@ function RouteComponent() {
     <div className="h-screen w-full flex justify-center">
       {issue ? (
         <Card className="w-7xl my-8 overflow-x-auto overflow-y-scroll pt-0">
-          <IssueKeyboard issueKey={issue.key} hasChecklist={!!checklist} />
+          <IssueKeyboard
+            issueKey={issue.key}
+            hasChecklist={!!checklist}
+            hasChildren={hasChildren}
+          />
           <CardContent>
             <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-card pt-[var(--card-spacing)] pb-2">
               <Breadcrumb>
@@ -171,7 +182,8 @@ function RouteComponent() {
                 </CardTitle>
                 <Tabs
                   value={
-                    tab === "checklist" && !checklist
+                    (tab === "checklist" && !checklist) ||
+                    (tab === "children" && !hasChildren)
                       ? "description"
                       : (tab ?? "description")
                   }
@@ -179,6 +191,7 @@ function RouteComponent() {
                     navigate({
                       search: {
                         tab:
+                          value === "children" ||
                           value === "checklist" ||
                           value === "comments" ||
                           value === "history"
@@ -191,6 +204,14 @@ function RouteComponent() {
                 >
                   <TabsList variant="line">
                     <TabsTrigger value="description">Description</TabsTrigger>
+                    {children && hasChildren ? (
+                      <TabsTrigger value="children">
+                        Child work items
+                        <span className="bg-muted px-1 tabular-nums text-muted-foreground">
+                          {childProgress(children).done}/{children.length}
+                        </span>
+                      </TabsTrigger>
+                    ) : null}
                     {checklist ? (
                       <TabsTrigger value="checklist">
                         Checklist
@@ -216,6 +237,11 @@ function RouteComponent() {
                       issueKey={issue.key}
                     />
                   </TabsContent>
+                  {children && hasChildren ? (
+                    <TabsContent value="children" className="mt-2">
+                      <ChildIssues items={children} />
+                    </TabsContent>
+                  ) : null}
                   {checklist && checklistField ? (
                     <TabsContent value="checklist" className="mt-2">
                       <Checklist
