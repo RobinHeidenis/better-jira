@@ -25,11 +25,15 @@ export const getUsers = async () => {
   const { project: projectKey } = store.get();
   if (!projectKey)
     throw new Error("No project configured — finish board setup first.");
-  return (
-    await request("user/search/query", getUsersResponseSchema, "atlassian", {
-      query: { query: `is assignee of ${projectKey}` },
-    })
-  ).values;
+  const { values } = await request(
+    "user/search/query",
+    getUsersResponseSchema,
+    "atlassian",
+    { query: { query: `is assignee of ${projectKey}` } },
+  );
+  // Jira returns these in a different order on each request, so the cached
+  // list and the refetched one would swap places on screen.
+  return values.sort((a, b) => a.displayName.localeCompare(b.displayName));
 };
 
 export const usersOptions = () => {
