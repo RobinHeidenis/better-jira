@@ -206,7 +206,7 @@ function RouteComponent() {
                     <TabsTrigger value="description">Description</TabsTrigger>
                     {children && hasChildren ? (
                       <TabsTrigger value="children">
-                        Child work items
+                        Children
                         <span className="bg-muted px-1 tabular-nums text-muted-foreground">
                           {childProgress(children).done}/{children.length}
                         </span>
