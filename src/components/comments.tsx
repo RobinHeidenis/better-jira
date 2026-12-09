@@ -25,6 +25,7 @@ import { Adf } from "./adf/adf";
 import { ErrorState } from "./error-state";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
+import { Copyable } from "./ui/copyable";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -47,13 +48,11 @@ const wasEdited = (comment: JiraComment) =>
   Date.parse(comment.updated) - Date.parse(comment.created) > 60_000;
 
 const CommentMenu = ({
-  isOwn,
   editable,
   jiraUrl,
   onEdit,
   onDelete,
 }: {
-  isOwn: boolean;
   editable: boolean;
   jiraUrl: string | null;
   onEdit: () => void;
@@ -73,15 +72,7 @@ const CommentMenu = ({
       <RiMoreFill />
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end">
-      {jiraUrl ? (
-        <DropdownMenuItem
-          onClick={() => void navigator.clipboard.writeText(jiraUrl)}
-        >
-          <RiLinkM />
-          Copy link
-        </DropdownMenuItem>
-      ) : null}
-      {!isOwn ? null : editable ? (
+      {editable ? (
         <DropdownMenuItem onClick={onEdit}>
           <RiPencilLine />
           Edit
@@ -94,17 +85,15 @@ const CommentMenu = ({
           Edit in Jira
         </DropdownMenuItem>
       ) : null}
-      {isOwn ? (
-        <DropdownMenuItem
-          variant="destructive"
-          onClick={(event) => onDelete(event.shiftKey)}
-          title="Shift-click to delete without asking"
-        >
-          <RiDeleteBinLine />
-          Delete
-          <DropdownMenuShortcut>⇧</DropdownMenuShortcut>
-        </DropdownMenuItem>
-      ) : null}
+      <DropdownMenuItem
+        variant="destructive"
+        onClick={(event) => onDelete(event.shiftKey)}
+        title="Shift-click to delete without asking"
+      >
+        <RiDeleteBinLine />
+        Delete
+        <DropdownMenuShortcut>⇧</DropdownMenuShortcut>
+      </DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>
 );
@@ -127,6 +116,9 @@ const Comment = ({
   const plainText = adfToPlainText(comment.body?.content);
   const [draft, setDraft] = useState(plainText ?? "");
   const name = comment.author?.displayName ?? "Unknown user";
+  const jiraUrl = baseUrl
+    ? jiraOpenUrl(baseUrl, issueKey, { focusedCommentId: comment.id })
+    : null;
 
   const edit = useMutation({
     mutationFn: (text: string) => updateComment(issueKey, comment.id, text),
@@ -186,6 +178,14 @@ const Comment = ({
           >
             {timeAgo(comment.created)}
           </time>
+          {jiraUrl ? (
+            <Copyable
+              value={jiraUrl}
+              icon={RiLinkM}
+              tooltip="Copy link to comment"
+              className="self-center text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 group-hover/comment:opacity-100"
+            />
+          ) : null}
           {wasEdited(comment) && comment.updated ? (
             <span
               className="text-muted-foreground"
@@ -194,17 +194,10 @@ const Comment = ({
               (edited)
             </span>
           ) : null}
-          {mode === "view" && (isOwn || baseUrl) ? (
+          {isOwn && mode === "view" ? (
             <CommentMenu
-              isOwn={isOwn}
               editable={plainText !== null}
-              jiraUrl={
-                baseUrl
-                  ? jiraOpenUrl(baseUrl, issueKey, {
-                      focusedCommentId: comment.id,
-                    })
-                  : null
-              }
+              jiraUrl={jiraUrl}
               onEdit={() => {
                 setDraft(plainText ?? "");
                 setMode("edit");
