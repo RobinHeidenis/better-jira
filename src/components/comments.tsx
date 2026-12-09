@@ -178,14 +178,6 @@ const Comment = ({
           >
             {timeAgo(comment.created)}
           </time>
-          {jiraUrl ? (
-            <Copyable
-              value={jiraUrl}
-              icon={RiLinkM}
-              tooltip="Copy link to comment"
-              className="self-center text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 group-hover/comment:opacity-100"
-            />
-          ) : null}
           {wasEdited(comment) && comment.updated ? (
             <span
               className="text-muted-foreground"
@@ -193,6 +185,14 @@ const Comment = ({
             >
               (edited)
             </span>
+          ) : null}
+          {jiraUrl ? (
+            <Copyable
+              value={jiraUrl}
+              icon={RiLinkM}
+              tooltip="Copy link to comment"
+              className="self-center text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 group-hover/comment:opacity-100"
+            />
           ) : null}
           {isOwn && mode === "view" ? (
             <CommentMenu
