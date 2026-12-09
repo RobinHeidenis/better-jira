@@ -1,6 +1,7 @@
 import {
   RiDeleteBinLine,
   RiExternalLinkLine,
+  RiLinkM,
   RiMoreFill,
   RiPencilLine,
 } from "@remixicon/react";
@@ -46,11 +47,13 @@ const wasEdited = (comment: JiraComment) =>
   Date.parse(comment.updated) - Date.parse(comment.created) > 60_000;
 
 const CommentMenu = ({
+  isOwn,
   editable,
   jiraUrl,
   onEdit,
   onDelete,
 }: {
+  isOwn: boolean;
   editable: boolean;
   jiraUrl: string | null;
   onEdit: () => void;
@@ -70,7 +73,15 @@ const CommentMenu = ({
       <RiMoreFill />
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end">
-      {editable ? (
+      {jiraUrl ? (
+        <DropdownMenuItem
+          onClick={() => void navigator.clipboard.writeText(jiraUrl)}
+        >
+          <RiLinkM />
+          Copy link
+        </DropdownMenuItem>
+      ) : null}
+      {!isOwn ? null : editable ? (
         <DropdownMenuItem onClick={onEdit}>
           <RiPencilLine />
           Edit
@@ -83,15 +94,17 @@ const CommentMenu = ({
           Edit in Jira
         </DropdownMenuItem>
       ) : null}
-      <DropdownMenuItem
-        variant="destructive"
-        onClick={(event) => onDelete(event.shiftKey)}
-        title="Shift-click to delete without asking"
-      >
-        <RiDeleteBinLine />
-        Delete
-        <DropdownMenuShortcut>⇧</DropdownMenuShortcut>
-      </DropdownMenuItem>
+      {isOwn ? (
+        <DropdownMenuItem
+          variant="destructive"
+          onClick={(event) => onDelete(event.shiftKey)}
+          title="Shift-click to delete without asking"
+        >
+          <RiDeleteBinLine />
+          Delete
+          <DropdownMenuShortcut>⇧</DropdownMenuShortcut>
+        </DropdownMenuItem>
+      ) : null}
     </DropdownMenuContent>
   </DropdownMenu>
 );
@@ -181,8 +194,9 @@ const Comment = ({
               (edited)
             </span>
           ) : null}
-          {isOwn && mode === "view" ? (
+          {mode === "view" && (isOwn || baseUrl) ? (
             <CommentMenu
+              isOwn={isOwn}
               editable={plainText !== null}
               jiraUrl={
                 baseUrl
